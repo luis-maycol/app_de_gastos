@@ -1,0 +1,287 @@
+@page "/transacciones"
+@inject AuthService AuthService
+@inject TransaccionService TransaccionService
+@inject NavigationManager Navigation
+
+<PageTitle>Transacciones - Gestión de Gastos</PageTitle>
+
+<h1 style="color: white; margin-bottom: 24px; font-size: 32px;">
+    <i class="fas fa-exchange-alt"></i> Mis Transacciones
+</h1>
+
+<div class="card">
+    <h2 class="card-title">
+        <i class="fas @(editingTransaction != null ? "fa-edit" : "fa-plus-circle")"></i> 
+        @(editingTransaction != null ? "Editar Transacción" : "Nueva Transacción")
+    </h2>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">
+            <i class="fas @(isError ? "fa-exclamation-circle" : "fa-check-circle")"></i> @message
+        </div>
+    }
+
+    <EditForm Model="@currentTransaction" OnValidSubmit="HandleSubmit">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-tag"></i> Tipo
+                </label>
+                <InputSelect @bind-Value="currentTransaction.Tipo" class="form-select">
+                    <option value="@TipoTransaccion.Ingreso">
+                        <i class="fas fa-arrow-up"></i> Ingreso
+                    </option>
+                    <option value="@TipoTransaccion.Egreso">
+                        <i class="fas fa-arrow-down"></i> Egreso
+                    </option>
+                </InputSelect>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    S/ Monto
+                </label>
+                <InputNumber @bind-Value="currentTransaction.Monto" class="form-control" placeholder="0.00" step="0.01" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-folder"></i> Categoría
+                </label>
+                <InputSelect @bind-Value="currentTransaction.Categoria" class="form-select">
+                    <option value="">Seleccionar...</option>
+                    <option value="Salario">Salario</option>
+                    <option value="Freelance">Freelance</option>
+                    <option value="Inversiones">Inversiones</option>
+                    <option value="Vivienda">Vivienda</option>
+                    <option value="Alimentación">Alimentación</option>
+                    <option value="Transporte">Transporte</option>
+                    <option value="Entretenimiento">Entretenimiento</option>
+                    <option value="Servicios">Servicios</option>
+                    <option value="Salud">Salud</option>
+                    <option value="Educación">Educación</option>
+                    <option value="Ropa">Ropa</option>
+                    <option value="Deudas">Deudas</option>
+                    <option value="Otros">Otros</option>
+                </InputSelect>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-calendar"></i> Fecha
+                </label>
+                <InputDate @bind-Value="currentTransaction.Fecha" class="form-control" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">
+                <i class="fas fa-file-alt"></i> Descripción
+            </label>
+            <InputText @bind-Value="currentTransaction.Descripcion" class="form-control" placeholder="Ej: Pago de renta mensual" />
+        </div>
+
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                @if (isSaving)
+                {
+                    <span><i class="fas fa-spinner fa-spin"></i> Guardando...</span>
+                }
+                else if (editingTransaction != null)
+                {
+                    <span><i class="fas fa-save"></i> Actualizar</span>
+                }
+                else
+                {
+                    <span><i class="fas fa-plus"></i> Agregar</span>
+                }
+            </button>
+            @if (editingTransaction != null)
+            {
+                <button type="button" class="btn btn-secondary" @onclick="CancelEdit">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+            }
+        </div>
+    </EditForm>
+</div>
+
+<div class="card">
+    <h2 class="card-title">
+        <i class="fas fa-history"></i> Historial de Transacciones
+    </h2>
+
+    @if (isLoading)
+    {
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Cargando transacciones...</p>
+        </div>
+    }
+    else if (transacciones.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-folder-open"></i>
+            </div>
+            <p>No tienes transacciones registradas</p>
+            <p style="color: #718096; font-size: 14px;">Agrega tu primera transacción usando el formulario arriba</p>
+        </div>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th><i class="fas fa-calendar"></i> Fecha</th>
+                    <th><i class="fas fa-tag"></i> Tipo</th>
+                    <th><i class="fas fa-folder"></i> Categoría</th>
+                    <th><i class="fas fa-file-alt"></i> Descripción</th>
+                    <th>S/ Monto</th>
+                    <th><i class="fas fa-cog"></i> Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in transacciones)
+                {
+                    <tr>
+                        <td>@t.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <span class="badge @(t.Tipo == TipoTransaccion.Ingreso ? "badge-ingreso" : "badge-egreso")">
+                                @if (t.Tipo == TipoTransaccion.Ingreso)
+                                {
+                                    <i class="fas fa-arrow-up"></i> <text>Ingreso</text>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-arrow-down"></i> <text>Egreso</text>
+                                }
+                            </span>
+                        </td>
+                        <td>@t.Categoria</td>
+                        <td>@t.Descripcion</td>
+                        <td style="font-weight: 600; color: @(t.Tipo == TipoTransaccion.Ingreso ? "#48bb78" : "#f56565")">
+                            @(t.Tipo == TipoTransaccion.Ingreso ? "+" : "-")S/ @t.Monto.ToString("N2")
+                        </td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 6px 12px; margin-right: 8px;" @onclick="() => EditTransaction(t)">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-danger" style="padding: 6px 12px;" @onclick="() => DeleteTransaction(t.Id)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="mt-3" style="padding: 16px; background: #f7fafc; border-radius: 8px;">
+            <div style="display: flex; justify-content: space-between; font-weight: 600;">
+                <span><i class="fas fa-arrow-up"></i> Total Ingresos:</span>
+                <span style="color: #48bb78;">+S/ @totalIngresos.ToString("N2")</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 600; margin-top: 8px;">
+                <span><i class="fas fa-arrow-down"></i> Total Egresos:</span>
+                <span style="color: #f56565;">-S/ @totalEgresos.ToString("N2")</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 700; margin-top: 12px; padding-top: 12px; border-top: 2px solid #e2e8f0; font-size: 18px;">
+                <span><i class="fas fa-balance-scale"></i> Balance:</span>
+                <span style="color: @(balance >= 0 ? "#48bb78" : "#f56565");">S/ @balance.ToString("N2")</span>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSaving;
+    private List<TransaccionDto> transacciones = new();
+    private TransaccionDto currentTransaction = new() { Fecha = DateTime.Now };
+    private TransaccionDto? editingTransaction;
+    private string? message;
+    private bool isError;
+
+    private decimal totalIngresos => transacciones.Where(t => t.Tipo == TipoTransaccion.Ingreso).Sum(t => t.Monto);
+    private decimal totalEgresos => transacciones.Where(t => t.Tipo == TipoTransaccion.Egreso).Sum(t => t.Monto);
+    private decimal balance => totalIngresos - totalEgresos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTransacciones();
+    }
+
+    private async Task LoadTransacciones()
+    {
+        isLoading = true;
+        transacciones = await TransaccionService.GetTransacciones();
+        isLoading = false;
+    }
+
+    private async Task HandleSubmit()
+    {
+        isSaving = true;
+        message = null;
+
+        bool success;
+        if (editingTransaction != null)
+        {
+            success = await TransaccionService.UpdateTransaccion(editingTransaction.Id, currentTransaction);
+            message = success ? "Transacción actualizada exitosamente" : "Error al actualizar la transacción";
+        }
+        else
+        {
+            success = await TransaccionService.CreateTransaccion(currentTransaction);
+            message = success ? "Transacción agregada exitosamente" : "Error al agregar la transacción";
+        }
+
+        isError = !success;
+
+        if (success)
+        {
+            await LoadTransacciones();
+            currentTransaction = new() { Fecha = DateTime.Now };
+            editingTransaction = null;
+        }
+
+        isSaving = false;
+    }
+
+    private void EditTransaction(TransaccionDto transaction)
+    {
+        editingTransaction = transaction;
+        currentTransaction = new TransaccionDto
+        {
+            Tipo = transaction.Tipo,
+            Monto = transaction.Monto,
+            Categoria = transaction.Categoria,
+            Descripcion = transaction.Descripcion,
+            Fecha = transaction.Fecha
+        };
+        message = null;
+    }
+
+    private void CancelEdit()
+    {
+        editingTransaction = null;
+        currentTransaction = new() { Fecha = DateTime.Now };
+        message = null;
+    }
+
+    private async Task DeleteTransaction(int id)
+    {
+        var success = await TransaccionService.DeleteTransaccion(id);
+        if (success)
+        {
+            message = "Transacción eliminada exitosamente";
+            isError = false;
+            await LoadTransacciones();
+        }
+        else
+        {
+            message = "Error al eliminar la transacción";
+            isError = true;
+        }
+    }
+}

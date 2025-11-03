@@ -1,0 +1,115 @@
+@inherits LayoutComponentBase
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+@if (showNavbar)
+{
+    <div class="navbar">
+        <div class="navbar-content">
+            <a href="/" class="navbar-brand">
+                <i class="fas fa-wallet"></i> Gestión de Gastos
+            </a>
+            @if (isAuthenticated)
+            {
+                <div class="navbar-menu">
+                    <a href="/" class="navbar-link @(IsActive("/") ? "active" : "")">
+                        <i class="fas fa-chart-line"></i> Dashboard
+                    </a>
+                    <a href="/transacciones" class="navbar-link @(IsActive("/transacciones") ? "active" : "")">
+                        <i class="fas fa-exchange-alt"></i> Transacciones
+                    </a>
+                    <a href="/recomendaciones" class="navbar-link @(IsActive("/recomendaciones") ? "active" : "")">
+                        <i class="fas fa-lightbulb"></i> Recomendaciones
+                    </a>
+                    <span class="navbar-link">
+                        <i class="fas fa-user"></i> Hola, @currentUser?.Nombre
+                    </span>
+                    <button class="btn btn-secondary" @onclick="Logout">
+                        <i class="fas fa-sign-out-alt"></i> Salir
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (showNavbar)
+{
+    <div class="container">
+        @Body
+    </div>
+}
+else
+{
+    @Body
+}
+
+@code {
+    private bool isAuthenticated;
+    private Usuario? currentUser;
+    private bool showNavbar => !Navigation.Uri.Contains("login") && !Navigation.Uri.Contains("register");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UpdateAuthState();
+        AuthService.OnAuthStateChanged += OnAuthStateChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await CheckAuthAndRedirect();
+    }
+
+    private async Task CheckAuthAndRedirect()
+    {
+        var currentUri = Navigation.Uri;
+        var isLoginPage = currentUri.Contains("login");
+        var isRegisterPage = currentUri.Contains("register");
+
+        if (!isLoginPage && !isRegisterPage && !isAuthenticated)
+        {
+            Navigation.NavigateTo("/login", true);
+        }
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        StateHasChanged();
+    }
+
+    private async Task UpdateAuthState()
+    {
+        isAuthenticated = await AuthService.IsAuthenticated();
+        currentUser = await AuthService.GetCurrentUser();
+        StateHasChanged();
+    }
+
+    private async void OnAuthStateChanged()
+    {
+        await UpdateAuthState();
+        await CheckAuthAndRedirect();
+    }
+
+    private async Task Logout()
+    {
+        await AuthService.Logout();
+        Navigation.NavigateTo("/login", true);
+    }
+
+    private bool IsActive(string path)
+    {
+        var uri = Navigation.Uri;
+        if (path == "/")
+        {
+            return uri.EndsWith("/") || uri.EndsWith("5001");
+        }
+        return uri.Contains(path);
+    }
+
+    public void Dispose()
+    {
+        AuthService.OnAuthStateChanged -= OnAuthStateChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

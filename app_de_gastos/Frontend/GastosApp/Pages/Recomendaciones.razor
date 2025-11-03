@@ -1,0 +1,232 @@
+@page "/recomendaciones"
+@inject AuthService AuthService
+@inject RecomendacionService RecomendacionService
+@inject NavigationManager Navigation
+
+<PageTitle>Recomendaciones - Gestión de Gastos</PageTitle>
+
+<h1 style="color: white; margin-bottom: 24px; font-size: 32px;">
+    <i class="fas fa-lightbulb"></i> Recomendaciones de Ahorro
+</h1>
+
+<div class="card">
+    <div class="form-group" style="max-width: 300px;">
+        <label class="form-label">
+            <i class="fas fa-calendar-alt"></i> Período de análisis
+        </label>
+        <select @bind="mesesAnalisis" @bind:after="LoadRecomendaciones" class="form-select">
+            <option value="1">Último mes</option>
+            <option value="3">Últimos 3 meses</option>
+            <option value="6">Últimos 6 meses</option>
+            <option value="12">Último año</option>
+        </select>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="card">
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Analizando tus finanzas...</p>
+        </div>
+    </div>
+}
+else if (resumen == null)
+{
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="fas fa-chart-bar"></i>
+            </div>
+            <p>No hay suficientes datos para generar recomendaciones</p>
+            <p style="color: #718096; font-size: 14px;">Agrega transacciones para recibir recomendaciones personalizadas</p>
+            <button class="btn btn-primary mt-2" @onclick='() => Navigation.NavigateTo("/transacciones")'>
+                <i class="fas fa-plus"></i> Ir a Transacciones
+            </button>
+        </div>
+    </div>
+}
+else
+{
+    var tasaAhorro = resumen.TotalIngresos > 0
+        ? ((resumen.TotalIngresos - resumen.TotalEgresos) / resumen.TotalIngresos * 100)
+        : 0;
+
+    <div class="stats-grid">
+        <div class="stat-card ingreso">
+            <div class="stat-label">
+                <i class="fas fa-arrow-up"></i> Total Ingresos
+            </div>
+            <div class="stat-value positive">S/ @resumen.TotalIngresos.ToString("N2")</div>
+        </div>
+
+        <div class="stat-card egreso">
+            <div class="stat-label">
+                <i class="fas fa-arrow-down"></i> Total Egresos
+            </div>
+            <div class="stat-value negative">S/ @resumen.TotalEgresos.ToString("N2")</div>
+        </div>
+
+        <div class="stat-card balance">
+            <div class="stat-label">
+                <i class="fas fa-balance-scale"></i> Balance
+            </div>
+            <div class="stat-value @(resumen.Balance >= 0 ? "positive" : "negative")">
+                S/ @resumen.Balance.ToString("N2")
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-chart-line"></i> Tu Tasa de Ahorro
+        </h2>
+        <div style="text-align: center; padding: 20px;">
+            <div style="font-size: 48px; font-weight: 700; color: @(tasaAhorro >= 20 ? "#48bb78" : tasaAhorro >= 10 ? "#ed8936" : "#f56565")">
+                @tasaAhorro.ToString("F1")%
+            </div>
+            <div style="margin-top: 12px; color: #718096;">
+                @if (tasaAhorro >= 20)
+                {
+                    <span><i class="fas fa-trophy" style="color: #48bb78;"></i> ¡Excelente! Estás ahorrando muy bien</span>
+                }
+                else if (tasaAhorro >= 10)
+                {
+                    <span><i class="fas fa-thumbs-up" style="color: #ed8936;"></i> Bien, pero puedes mejorar. Meta recomendada: 20%</span>
+                }
+                else
+                {
+                    <span><i class="fas fa-exclamation-triangle" style="color: #f56565;"></i> Necesitas aumentar tu tasa de ahorro. Meta: 20%</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (resumen.Recomendaciones.Count > 0)
+    {
+        <div class="card">
+            <h2 class="card-title">
+                <i class="fas fa-lightbulb"></i> Recomendaciones Personalizadas
+            </h2>
+            <div class="recommendations-list">
+                @foreach (var rec in resumen.Recomendaciones)
+                {
+                    <div class="alert alert-@rec.Nivel">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div style="flex: 1;">
+                                <strong style="font-size: 16px;">
+                                    <i class="fas fa-info-circle"></i> @rec.Categoria
+                                </strong>
+                                <p style="margin-top: 8px; margin-bottom: 0;">@rec.Recomendacion</p>
+                            </div>
+                            @if (rec.MontoTotal > 0)
+                            {
+                                <div style="text-align: right; margin-left: 16px;">
+                                    <div style="font-size: 20px; font-weight: 700;">S/ @rec.MontoTotal.ToString("N2")</div>
+                                    @if (rec.PorcentajeGasto > 0)
+                                    {
+                                        <div style="font-size: 12px; color: #718096;">@rec.PorcentajeGasto.ToString("F1")% del ingreso</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (resumen.GastosPorCategoria.Count > 0)
+    {
+        <div class="card">
+            <h2 class="card-title">
+                <i class="fas fa-chart-pie"></i> Distribución de Gastos por Categoría
+            </h2>
+            <div style="display: grid; gap: 12px;">
+                @foreach (var categoria in resumen.GastosPorCategoria.OrderByDescending(c => c.Value))
+                {
+                    var porcentaje = resumen.TotalIngresos > 0
+                    ? (categoria.Value / resumen.TotalIngresos * 100)
+                    : 0;
+
+                    <div style="padding: 16px; background: #f7fafc; border-radius: 8px; border-left: 4px solid #667eea;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <strong><i class="fas fa-folder"></i> @categoria.Key</strong>
+                            <span style="font-weight: 600; color: #f56565;">S/ @categoria.Value.ToString("N2")</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+                                <div style="height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); width: @Math.Min(porcentaje, 100)%;"></div>
+                            </div>
+                            <span style="font-size: 14px; color: #718096; min-width: 50px; text-align: right;">
+                                @porcentaje.ToString("F1")%
+                            </span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card">
+        <h2 class="card-title">
+            <i class="fas fa-book"></i> Consejos Financieros
+        </h2>
+        <div style="display: grid; gap: 16px;">
+            <div style="padding: 16px; background: #e6fffa; border-radius: 8px; border-left: 4px solid #48bb78;">
+                <strong style="color: #22543d;">
+                    <i class="fas fa-check-circle"></i> Regla 50/30/20
+                </strong>
+                <p style="color: #22543d; margin-top: 8px; margin-bottom: 0;">
+                    Destina el 50% de tus ingresos a necesidades, 30% a deseos y 20% a ahorros.
+                </p>
+            </div>
+
+            <div style="padding: 16px; background: #fff5f5; border-radius: 8px; border-left: 4px solid #f56565;">
+                <strong style="color: #742a2a;">
+                    <i class="fas fa-credit-card"></i> Evita deudas de alto interés
+                </strong>
+                <p style="color: #742a2a; margin-top: 8px; margin-bottom: 0;">
+                    Las tarjetas de crédito pueden tener tasas superiores al 30% anual. Paga el total cada mes.
+                </p>
+            </div>
+
+            <div style="padding: 16px; background: #eff6ff; border-radius: 8px; border-left: 4px solid #4299e1;">
+                <strong style="color: #2c5282;">
+                    <i class="fas fa-bullseye"></i> Establece metas
+                </strong>
+                <p style="color: #2c5282; margin-top: 8px; margin-bottom: 0;">
+                    Define metas financieras específicas (vacaciones, auto, casa) y ahorra sistemáticamente para ellas.
+                </p>
+            </div>
+
+            <div style="padding: 16px; background: #fefcbf; border-radius: 8px; border-left: 4px solid #ed8936;">
+                <strong style="color: #744210;">
+                    <i class="fas fa-exclamation-circle"></i> Fondo de emergencia
+                </strong>
+                <p style="color: #744210; margin-top: 8px; margin-bottom: 0;">
+                    Mantén un fondo equivalente a 3-6 meses de gastos para imprevistos.
+                </p>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isLoading = true;
+    private int mesesAnalisis = 1;
+    private ResumenFinanciero? resumen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRecomendaciones();
+    }
+
+    private async Task LoadRecomendaciones()
+    {
+        isLoading = true;
+        resumen = await RecomendacionService.GetResumenYRecomendaciones(mesesAnalisis);
+        isLoading = false;
+    }
+}

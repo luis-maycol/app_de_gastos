@@ -1,0 +1,96 @@
+@page "/register"
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Registro - Gestión de Gastos</PageTitle>
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">
+            <i class="fas fa-wallet"></i> Gestión de Gastos
+        </h1>
+        <p class="auth-subtitle">Crea tu cuenta</p>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> @errorMessage
+            </div>
+        }
+
+        <EditForm Model="@registerRequest" OnValidSubmit="HandleRegister">
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-user"></i> Nombre
+                </label>
+                <InputText @bind-Value="registerRequest.Nombre" class="form-control" placeholder="Tu nombre" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-envelope"></i> Email
+                </label>
+                <InputText @bind-Value="registerRequest.Email" class="form-control" placeholder="tu@email.com" />
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-lock"></i> Contraseña
+                </label>
+                <InputText @bind-Value="registerRequest.Password" type="password" class="form-control" placeholder="••••••••" />
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full" disabled="@isLoading">
+                @if (isLoading)
+                {
+                    <span><i class="fas fa-spinner fa-spin"></i> Registrando...</span>
+                }
+                else
+                {
+                    <span><i class="fas fa-user-plus"></i> Registrarse</span>
+                }
+            </button>
+        </EditForm>
+
+        <div class="text-center mt-3">
+            <span style="color: #718096;">¿Ya tienes cuenta?</span>
+            <a href="/login" style="color: #667eea; font-weight: 600; margin-left: 8px;">
+                <i class="fas fa-sign-in-alt"></i> Inicia sesión
+            </a>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterRequest registerRequest = new();
+    private string? errorMessage;
+    private bool isLoading;
+
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(registerRequest.Nombre) ||
+            string.IsNullOrWhiteSpace(registerRequest.Email) ||
+            string.IsNullOrWhiteSpace(registerRequest.Password))
+        {
+            errorMessage = "Todos los campos son requeridos";
+            isLoading = false;
+            return;
+        }
+
+        var result = await AuthService.Register(registerRequest);
+
+        if (result != null)
+        {
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            errorMessage = "Error al registrar. El email puede estar en uso.";
+        }
+
+        isLoading = false;
+    }
+}

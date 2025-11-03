@@ -1,0 +1,150 @@
+@page "/"
+@inject AuthService AuthService
+@inject TransaccionService TransaccionService
+@inject RecomendacionService RecomendacionService
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - Gestión de Gastos</PageTitle>
+
+@if (isLoading)
+{
+    <div class="card">
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p>Cargando datos financieros...</p>
+        </div>
+    </div>
+}
+else
+{
+    <h1 style="color: white; margin-bottom: 24px; font-size: 32px;">
+        <i class="fas fa-chart-line"></i> Dashboard Financiero
+    </h1>
+
+    <div class="stats-grid">
+        <div class="stat-card ingreso">
+            <div class="stat-label">
+                <i class="fas fa-arrow-up"></i> Total Ingresos
+            </div>
+            <div class="stat-value positive">S/ @resumen?.TotalIngresos.ToString("N2")</div>
+        </div>
+
+        <div class="stat-card egreso">
+            <div class="stat-label">
+                <i class="fas fa-arrow-down"></i> Total Egresos
+            </div>
+            <div class="stat-value negative">S/ @resumen?.TotalEgresos.ToString("N2")</div>
+        </div>
+
+        <div class="stat-card balance">
+            <div class="stat-label">
+                <i class="fas fa-balance-scale"></i> Balance
+            </div>
+            <div class="stat-value @(resumen?.Balance >= 0 ? "positive" : "negative")">
+                S/ @resumen?.Balance.ToString("N2")
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="flex-between mb-3">
+            <h2 class="card-title">
+                <i class="fas fa-list"></i> Últimas Transacciones
+            </h2>
+            <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/transacciones")'>
+                <i class="fas fa-eye"></i> Ver todas
+            </button>
+        </div>
+
+        @if (transacciones.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <p>No tienes transacciones registradas</p>
+                <button class="btn btn-primary mt-2" @onclick='() => Navigation.NavigateTo("/transacciones")'>
+                    <i class="fas fa-plus"></i> Agregar transacción
+                </button>
+            </div>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-calendar"></i> Fecha</th>
+                        <th><i class="fas fa-tag"></i> Tipo</th>
+                        <th><i class="fas fa-folder"></i> Categoría</th>
+                        <th><i class="fas fa-file-alt"></i> Descripción</th>
+                        <th>S/ Monto</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in transacciones.Take(5))
+                    {
+                        <tr>
+                            <td>@t.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <span class="badge @(t.Tipo == TipoTransaccion.Ingreso ? "badge-ingreso" : "badge-egreso")">
+                                    @if (t.Tipo == TipoTransaccion.Ingreso)
+                                    {
+                                        <i class="fas fa-arrow-up"></i> <text>Ingreso</text>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-arrow-down"></i> <text>Egreso</text>
+                                    }
+                                </span>
+                            </td>
+                            <td>@t.Categoria</td>
+                            <td>@t.Descripcion</td>
+                            <td style="font-weight: 600; color: @(t.Tipo == TipoTransaccion.Ingreso ? "#48bb78" : "#f56565")">
+                                @(t.Tipo == TipoTransaccion.Ingreso ? "+" : "-")S/ @t.Monto.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    @if (resumen?.Recomendaciones.Count > 0)
+    {
+        <div class="card">
+            <h2 class="card-title">
+                <i class="fas fa-lightbulb"></i> Recomendaciones Rápidas
+            </h2>
+            <div class="recommendations-list">
+                @foreach (var rec in resumen.Recomendaciones.Take(3))
+                {
+                    <div class="alert alert-@rec.Nivel">
+                        <i class="fas fa-info-circle"></i> <strong>@rec.Categoria:</strong> @rec.Recomendacion.Replace("$", "S/")
+                    </div>
+                }
+            </div>
+            <button class="btn btn-primary mt-2" @onclick='() => Navigation.NavigateTo("/recomendaciones")'>
+                <i class="fas fa-arrow-right"></i> Ver todas las recomendaciones
+            </button>
+        </div>
+    }
+}
+
+@code {
+    private bool isLoading = true;
+    private List<TransaccionDto> transacciones = new();
+    private ResumenFinanciero? resumen;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        transacciones = await TransaccionService.GetTransacciones();
+        resumen = await RecomendacionService.GetResumenYRecomendaciones(1);
+        isLoading = false;
+    }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Gastos</title>
+    <base href="/" />
+    <link href="css/app.css" rel="stylesheet" />
+    <link href="GastosApp.styles.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        #blazor-error-ui {
+            display: none;
+            /* Oculto por defecto */
+            background: lightyellow;
+            bottom: 0;
+            box-shadow: 0 -1px 5px rgba(0, 0, 0, 0.35);
+            padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+            text-align: center;
+        }
+
+        #blazor-error-ui .dismiss {
+            cursor: pointer;
+            position: absolute;
+            right: 0.75rem;
+            top: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 10px; color: white;">
+                <i class="fas fa-wallet"></i>
+            </div>
+            <div style="color: white; font-size: 18px; font-weight: 600;">Gestión de Gastos</div>
+            <div style="color: rgba(255,255,255,0.9); margin-top: 8px;">Cargando aplicación...</div>
+            <div style="margin-top: 20px;">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        <i class="fas fa-exclamation-triangle"></i> Ha ocurrido un error inesperado.
+        <a href="" class="reload">Recargar</a>
+        <a class="dismiss"><i class="fas fa-times"></i></a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        // Mostrar el error UI solo cuando realmente hay un error
+        window.addEventListener('error', function () {
+            document.getElementById('blazor-error-ui').style.display = 'block';
+        });
+
+        // Ocultar el error UI cuando se hace clic en dismiss
+        document.querySelector('#blazor-error-ui .dismiss').addEventListener('click', function () {
+            document.getElementById('blazor-error-ui').style.display = 'none';
+        });
+    </script>
+</body>
+
+</html>
